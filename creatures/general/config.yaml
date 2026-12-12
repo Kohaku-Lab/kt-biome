@@ -15,8 +15,8 @@ system_prompt_file: prompts/system.md
 tool_doc_mode: full
 
 # Inspection sub-agents complement the workspace and interaction tools.
-# Channel, graph, and trigger tools are registered by the engine when the
-# runtime state that gives them meaning exists.
+# Channel and graph tools are registered by the engine when the runtime
+# state that gives them meaning exists.
 tools:
   - { name: bash, type: builtin }
   - { name: python, type: builtin }
@@ -35,6 +35,9 @@ tools:
   - { name: show_card, type: builtin }
   - { name: canvas_image, type: builtin }
   - { name: stop_task, type: builtin }
+  - { name: delete_trigger, type: builtin }
+  - { name: add_timer, type: trigger }
+  - { name: add_schedule, type: trigger }
 
 subagents:
   - { name: explore, type: builtin }
