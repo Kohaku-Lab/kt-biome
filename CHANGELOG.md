@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.1.1
+
+Requires KohakuTerrarium >=2.2.0,<3.0.0.
+
+### Fixes
+
+- The `general` creature, and every creature that inherits from it, has the
+  `add_timer`, `add_schedule` and `delete_trigger` tools again, so it can wake
+  itself on an interval or a schedule and remove those wakeups.
+
 ## 4.1.0
 
 Requires KohakuTerrarium >=2.2.0,<3.0.0.
