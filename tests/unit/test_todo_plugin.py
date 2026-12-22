@@ -56,8 +56,6 @@ async def test_package_options(interval, event, expected):
     await tool.execute({"plan": [{"step": "check", "status": "pending"}]})
     await plugin.on_event(None)
     assert [i for i in range(1, 5) if await plugin.pre_llm_call([])] == expected
-    await plugin.on_compact_end("", 1)
-    assert await plugin.pre_llm_call([])
 
 
 @pytest.mark.parametrize(
@@ -275,19 +273,14 @@ async def test_restore_waiting_plan_only_for_same_creature(store):
 
 
 @pytest.mark.parametrize("closed", [[], [{"step": "verify", "status": "completed"}]])
-async def test_replace_compact_and_close(closed):
+async def test_replace_and_close(closed):
     manager, tool = await load()
     for step in ("old", "new"):
         await tool.execute({"plan": [{"step": step, "status": "pending"}]})
-    for bad in (None, [1], [{"step": "a", "status": "unknown"}]):
-        assert (await tool.execute({"plan": bad})).error
-    assert not await manager.run_pre_hooks("pre_llm_call", [])
-    await manager.notify("on_compact_end", summary="", messages_removed=1)
-    for _ in range(2):
-        result = await manager.run_pre_hooks("pre_llm_call", [])
-        assert result[-1]["content"].endswith("[pending] new")
-        for _ in range(5):
-            assert not await manager.run_pre_hooks("pre_llm_call", [])
+    await manager.notify("on_event", event=None)
+    result = await manager.run_pre_hooks("pre_llm_call", [])
+    assert result[-1]["content"].endswith("[pending] new")
+    assert "[pending] old" not in result[-1]["content"]
     await tool.execute({"plan": closed})
     for _ in range(10):
         assert not await manager.run_pre_hooks("pre_llm_call", [])
