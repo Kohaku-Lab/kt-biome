@@ -1,6 +1,6 @@
 ---
 name: todo-file
-description: 'Maintain a todo.md / plan.md across turns. Use for multi-step work that should survive between agent turns.'
+description: 'Maintain a user-editable project plan when requested or when the repository uses one. Prefer update_plan for session-only tracking if available.'
 license: KohakuTerrarium License 1.0
 paths:
   - "todo.md"
@@ -16,7 +16,16 @@ markdown file the user can read and edit alongside the agent.
 
 ## When
 
-Start a todo file when:
+Read the relevant existing plan and repository instructions first. A spec,
+roadmap or project checklist keeps its own format, approval rules and scope.
+Do not migrate, replace, or mirror it automatically. A matching filename
+alone is not a request to edit it. If useful, reference just the active
+milestone in `update_plan`; recheck the file before acting after a branch
+switch or resume. A completed session step does not close a project item.
+
+When `update_plan` is available, use it for temporary working steps. Only
+create a file when requested or required by the project. Without that tool,
+consider a new file when:
 
 - The user says "plan this out first", "break it down", or
   "let's track subtasks".
@@ -27,8 +36,8 @@ Skip the file when the whole task fits in one or two tool calls.
 
 ## Shape
 
-Write the file at `<cwd>/todo.md` (or `plan.md` if the user already
-uses that name). Structure:
+For a new file without a project convention, use `<cwd>/todo.md`.
+The following shape and discipline apply to this new file only:
 
 ```markdown
 # Task: <short title>
