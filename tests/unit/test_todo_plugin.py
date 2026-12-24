@@ -13,6 +13,11 @@ from kohakuterrarium.session.store import SessionStore
 
 from kt_biome.plugins.todo import _HISTORY_LIMIT, TodoPlugin, _recover
 
+reminders = pytest.mark.skipif(
+    not hasattr(Conversation, "history_token"),
+    reason="reminders need a KohakuTerrarium newer than 2.2.7",
+)
+
 
 async def load(store=None, name="general", host=None):
     manager = PluginManager()
@@ -27,6 +32,7 @@ async def load(store=None, name="general", host=None):
     return manager, tool
 
 
+@reminders
 @pytest.mark.parametrize(
     "interval,event,expected",
     [(2, False, [2, 4]), (0, True, [1]), (0, False, []), (1, True, [1, 2, 3, 4])],
@@ -66,6 +72,7 @@ def test_invalid_options(options):
         TodoPlugin(**options)
 
 
+@reminders
 async def test_runtime_overrides():
     plugin = TodoPlugin(reminder_interval=1)
     assert plugin.get_options()["reminder_interval"] == 1
@@ -90,6 +97,7 @@ def test_custom_guidance():
     assert tool.prompt_contribution() == "Track milestones."
 
 
+@reminders
 async def test_branch_and_reset(store):
     host = make_host(store)
     manager, tool = await load(host=host)
@@ -116,6 +124,7 @@ async def test_branch_and_reset(store):
     assert not await manager.run_pre_hooks("pre_llm_call", [])
 
 
+@reminders
 @pytest.mark.parametrize("closing", [[], [{"step": "ok", "status": "completed"}], None])
 async def test_terminal_record_stops_scan(store, closing):
     host = make_host(store)
@@ -140,13 +149,41 @@ async def test_terminal_record_stops_scan(store, closing):
     assert not _recover(store, "general", {1: 1}, 0)
 
 
+@reminders
+async def test_plan_is_found_behind_a_long_stretch_of_other_work(store):
+    host = make_host(store)
+    _, tool = await load(host=host)
+    await record(
+        host, await tool.execute({"plan": [{"step": "far", "status": "pending"}]})
+    )
+    for _ in range(3000):
+        store.append_event(
+            "general", "plugin_hook_timing", {}, turn_index=1, branch_id=1
+        )
+    manager, _ = await load(host=make_host(store))
+    reminder = await manager.run_pre_hooks("pre_llm_call", [])
+    assert reminder[-1]["content"].endswith("[pending] far")
+
+
+@pytest.mark.skipif(
+    hasattr(Conversation, "history_token"), reason="up to KohakuTerrarium 2.2.7"
+)
+async def test_plan_without_reminders_up_to_2_2_7():
+    manager, tool = await load()
+    result = await tool.execute({"plan": [{"step": "check", "status": "pending"}]})
+    assert result.output == "[pending] check"
+    await manager.notify("on_event", event=None)
+    assert not await manager.run_pre_hooks("pre_llm_call", [])
+
+
+@reminders
 async def test_no_repeated_scan(store, monkeypatch):
     counts = []
 
     def scan(namespace):
         for i in range(_HISTORY_LIMIT + 1):
             counts.append(i)
-            yield {"event_id": 1000 - i}
+            yield {"event_id": 2 * _HISTORY_LIMIT - i}
 
     monkeypatch.setattr(store, "iter_events_reversed", scan)
     host = make_host(store)
@@ -169,6 +206,7 @@ async def test_no_plan_stays_silent_even_across_long_turns():
     assert len(history) == 1
 
 
+@reminders
 @pytest.mark.parametrize(
     "invalid, expected",
     [
@@ -195,6 +233,7 @@ async def test_validation_preserves_previous_plan(invalid, expected):
     assert reminder[-1]["content"].endswith("[pending] original")
 
 
+@reminders
 async def test_review_only_after_successful_plan():
     manager, tool = await load()
     assert (await tool.execute({"plan": [1]})).error
@@ -244,6 +283,7 @@ async def record(host, result):
     await output.drain()
 
 
+@reminders
 async def test_restore_waiting_plan_only_for_same_creature(store):
     host = make_host(store)
     _, tool = await load(host=host)
@@ -272,6 +312,7 @@ async def test_restore_waiting_plan_only_for_same_creature(store):
     assert not await manager.run_pre_hooks("pre_llm_call", [])
 
 
+@reminders
 @pytest.mark.parametrize("closed", [[], [{"step": "verify", "status": "completed"}]])
 async def test_replace_and_close(closed):
     manager, tool = await load()

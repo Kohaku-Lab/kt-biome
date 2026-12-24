@@ -16,7 +16,8 @@ _GUIDANCE = (
     "For complex work, use update_plan for your working to-do list. "
     "Keep it current without duplicating an existing project plan."
 )
-_HISTORY_LIMIT = 240  # Four reverse-reader chunks: 16 + 32 + 64 + 128.
+# How many of the newest events are searched for the plan, once per resume or switch.
+_HISTORY_LIMIT = 20_000
 
 
 def _validate(plan: Any) -> list[dict[str, str]]:

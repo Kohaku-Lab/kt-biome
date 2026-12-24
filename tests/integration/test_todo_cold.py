@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 from kohakuterrarium.core.config.types import AgentConfig
+from kohakuterrarium.core.conversation.conversation import Conversation
 from kohakuterrarium.session.resume.resume import resume_agent
+from kohakuterrarium.session.store import SessionStore
 from kohakuterrarium.terrarium.engine.engine import Terrarium
 from kohakuterrarium.testing.llm import ScriptedLLM
 
@@ -57,20 +59,22 @@ async def create(path):
             if path.stem == "original":
                 await agent.inject_input("back to original", branch_view={1: 1})
         await engine.remove_creature(creature)
-        if path.stem == "timer":
-            agent.session_store.state["planner:triggers"] = [
-                {
-                    "trigger_id": "cold",
-                    "module": "kohakuterrarium.modules.trigger.timer",
-                    "type": "TimerTrigger",
-                    "data": {
-                        "interval": 0.5,
-                        "prompt": "timer wake",
-                        "immediate": False,
-                    },
-                }
-            ]
         agent.session_store.close()
+    if path.stem == "timer":
+        store = SessionStore(path)
+        store.state["planner:triggers"] = [
+            {
+                "trigger_id": "cold",
+                "module": "kohakuterrarium.modules.trigger.timer",
+                "type": "TimerTrigger",
+                "data": {
+                    "interval": 0.5,
+                    "prompt": "timer wake",
+                    "immediate": False,
+                },
+            }
+        ]
+        store.close()
 
 
 async def resume(path):
@@ -116,6 +120,10 @@ async def resume(path):
         store.close()
 
 
+@pytest.mark.skipif(
+    not hasattr(Conversation, "history_token"),
+    reason="reminders need a KohakuTerrarium newer than 2.2.7",
+)
 @pytest.mark.parametrize(
     "scenario", ["cold", "timer", "crash", "midturn", "original", "alternate"]
 )

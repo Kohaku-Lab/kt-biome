@@ -1,13 +1,20 @@
 """Exercise the creature loop and persistent branch history without a network provider."""
 
-from kohakuterrarium.builtins.user_commands.clear import _do_clear
+import pytest
+from kohakuterrarium.builtins.user_commands.clear import ClearCommand
 from kohakuterrarium.core.config.types import AgentConfig
+from kohakuterrarium.core.conversation.conversation import Conversation
 from kohakuterrarium.llm.base import NativeToolCall
 from kohakuterrarium.modules.user_command.base import UserCommandContext
 from kohakuterrarium.terrarium.engine.engine import Terrarium
 from kohakuterrarium.testing.llm import ScriptedLLM
 
 from kt_biome.plugins.todo import TodoPlugin
+
+pytestmark = pytest.mark.skipif(
+    not hasattr(Conversation, "history_token"),
+    reason="reminders need a KohakuTerrarium newer than 2.2.7",
+)
 
 
 class Planner(ScriptedLLM):
@@ -37,7 +44,13 @@ async def test_in_memory_plan_compaction_and_tool_visibility(tmp_path):
                 compact={"keep_recent_turns": 1},
             ),
             # Only compaction should trigger the next reminder.
-            plugins=[TodoPlugin(remind_on_event=False, reminder_interval=0)],
+            plugins=[
+                TodoPlugin(
+                    remind_on_event=False,
+                    reminder_interval=0,
+                    tool_guidance="Track milestones here.",
+                )
+            ],
             llm=llm,
             io="headless",
             session=None,
@@ -46,7 +59,7 @@ async def test_in_memory_plan_compaction_and_tool_visibility(tmp_path):
         assert agent.session_store is None
         for turn in ("start", "one", "two", "three", "four"):
             await agent.inject_input(turn)
-        hint = "use update_plan for your working to-do list"
+        hint = "Track milestones here."
         assert hint in str(llm.last_messages)
         assert "[Plan reminder]" not in str(llm.last_messages)
 
@@ -99,7 +112,7 @@ async def test_plan_round_trip(tmp_path):
             and "check edits" in str(m.get("content"))
             for m in llm.last_messages
         )
-        await _do_clear(UserCommandContext(agent=agent))
+        await ClearCommand().execute("--force", UserCommandContext(agent=agent))
         await agent.inject_input("new task")
         assert not any(
             "[Plan reminder]" in str(m.get("content")) for m in llm.last_messages
