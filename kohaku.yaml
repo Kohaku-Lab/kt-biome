@@ -52,6 +52,11 @@ plugins:
     class: MultimodalGuardPlugin
     description: "Rewrite multimodal LLM input into text-only placeholders before model calls"
 
+  - name: todo
+    module: kt_biome.plugins.todo
+    class: TodoPlugin
+    description: "Maintain a working plan and remind the creature to review progress"
+
   - name: seamless_memory
     module: kt_biome.plugins.seamless_memory
     class: SeamlessMemoryPlugin
@@ -160,7 +165,7 @@ skills:
 
   - name: todo-file
     path: skills/todo-file
-    description: "Maintain a user-visible todo.md / plan.md across multiple turns. Activates on todo.md / plan.md paths."
+    description: "Maintain a user-editable project plan when requested or when the repository uses one. Prefer update_plan for session-only tracking if available."
 
   - name: create-agent-connect-graph
     path: skills/create-agent-connect-graph

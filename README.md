@@ -204,6 +204,31 @@ These improve the default coding experience and are enabled by default on `gener
 - `event_logger` — writes structured JSONL logs of agent activity
 - `multimodal_guard` — rewrites multimodal input into text-only placeholders
 
+### Working plans (opt-in)
+
+Add this entry to the creature's existing `plugins` list:
+
+```yaml
+- name: todo
+  type: package
+  module: kt_biome.plugins.todo
+  class: TodoPlugin
+  options:                  # optional; omit for defaults
+    reminder_interval: 6
+    remind_on_event: true
+    # tool_guidance: ""     # omit for built-in guidance, or supply your own text
+```
+
+- `tool_guidance` replaces the tool's extra system guidance (up to 256 characters). An empty string disables that guidance, not the tool description or the creature's own planning prompt.
+- `reminder_interval` counts model calls where `update_plan` is available, not individual tool executions. Set it to `0` to disable periodic reminders, or `1` to review on every eligible call.
+- `remind_on_event` makes a new event trigger an immediate review. Set it to `false` to keep the existing countdown across events. Even with both ordinary triggers off, compaction or successful history recovery still brings an open plan back into view once.
+
+`update_plan` replaces one working plan per creature in a session. Pass up to 12 steps (160 characters each) with `step` and `status` (`pending`, `in_progress`, `waiting`, `completed`). Use `[]` or mark everything completed to clear the reminder. The tool returns the plan in the normal tool result. Nothing writes to `todo.md` or synchronizes with `todo-file`.
+
+`general` and its descendants encourage a short to-do list for complex work even without this plugin. With no open plan the plugin stays silent, regardless of turn length. By default, after a successful update, review reminders appear every six eligible calls, or on the first eligible call after a new event or compaction. Closing the plan stops reminders.
+
+Normal turns use memory only. On a history change or resume, the plugin drops the old cache and can recover a plan from the latest successful `update_plan` in the last 240 events of the creature's session stream. Recovery follows the active branch reported by KT. A same-branch rewind or compaction can remove the tool message without discarding the plan. Clearing context stops recovery of earlier plans. Switching branches never rolls back external effects. Cached reminders require KT's `Conversation.history_token`; use native tool calling. A new request can be unrelated: disregard or replace stale steps. Reminders never wake the creature, block turn completion, or change Drive state.
+
 ### Safety and harness plugins
 
 - `checkpoint` — takes a `git stash` checkpoint before destructive tools
