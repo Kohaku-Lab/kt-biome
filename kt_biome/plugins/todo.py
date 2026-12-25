@@ -5,9 +5,13 @@ from __future__ import annotations
 from itertools import islice
 from typing import Any
 
-from kohakuterrarium.core.conversation.continuation import live_branch_path
 from kohakuterrarium.modules.plugin.base import BasePlugin, PluginContext
 from kohakuterrarium.modules.tool.base import BaseTool, ExecutionMode, ToolResult
+
+try:
+    from kohakuterrarium.session.conversation.continuation import live_branch_path
+except ImportError:  # KohakuTerrarium 2
+    from kohakuterrarium.core.conversation.continuation import live_branch_path
 
 _STATUSES = ("pending", "in_progress", "waiting", "completed")
 _MAX_ITEMS = 12
